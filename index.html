@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分旱湿季 · 三片草原迁徙项目</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span class="leaf dry"></span><span class="leaf wet"></span></div>
+      <div class="brand-text">
+        <h1>分旱湿季 · 三片草原</h1>
+        <p>季节迁徙项目 · 独立图形入口</p>
+      </div>
+    </div>
+
+    <div class="season-readout" id="seasonReadout">
+      <span class="season-chip" id="seasonChip">旱季</span>
+      <span class="season-sub" id="seasonSub">第 1 季 · 第 0 拍</span>
+    </div>
+
+    <nav class="topbar-actions">
+      <button class="btn" id="btnAdvanceSeason" title="推进一个完整季节（4 拍）">推进季节</button>
+      <button class="btn ghost" id="btnStepTick" title="只推进一拍">单拍</button>
+      <button class="btn ghost" id="btnEcoLevel" title="打开生态关卡视图">生态关卡视图</button>
+      <button class="btn ghost" id="btnSaveProject" title="保存为项目文件">保存项目</button>
+      <button class="btn ghost" id="btnLoadProject" title="打开项目文件">打开项目</button>
+      <button class="btn ghost" id="btnNew" title="新建默认世界">新建</button>
+      <input type="file" id="fileLoad" accept="application/json,.json" hidden>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section class="map-column">
+      <div class="panel map-panel">
+        <div class="panel-head">
+          <h2>迁徙地图 <span class="hint">拖动终点边界可改变栖地范围，再推进季节</span></h2>
+          <div class="map-legend" id="mapLegend"></div>
+        </div>
+        <div class="map-wrap">
+          <canvas id="mapCanvas" width="900" height="470" aria-label="三片草原迁徙地图"></canvas>
+          <div class="map-overlay" id="mapOverlay"></div>
+        </div>
+        <div class="map-foot">
+          <div class="community-total" id="communityTotal"></div>
+          <div class="boundary-control">
+            <label for="boundaryRange">终点栖地边界（地块）</label>
+            <input type="range" id="boundaryRange" min="0" max="12" step="1" value="7">
+            <output id="boundaryOut">7</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel ledger-panel">
+        <div class="panel-head">
+          <h2>逐拍清点 · 途中个体</h2>
+          <div class="ledger-filters" id="ledgerFilters"></div>
+        </div>
+        <div class="ledger-scroll">
+          <table class="ledger" id="ledgerTable">
+            <thead>
+              <tr>
+                <th>期</th><th>起点</th><th>候迁</th><th>通廊</th><th>绕行</th>
+                <th>停歇地</th><th>抵达</th><th>合计</th><th>对账</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <div class="panel conditions-panel">
+        <div class="panel-head"><h2>当季生效栖地条件</h2><span class="pill" id="condSeason">旱季</span></div>
+        <div id="conditionsBody" class="conditions-body"></div>
+      </div>
+
+      <div class="panel groups-panel">
+        <div class="panel-head"><h2>迁徙群落数量</h2><span class="pill" id="groupOrderPill"></span></div>
+        <div id="groupsBody" class="groups-body"></div>
+      </div>
+
+      <div class="panel exercises-panel">
+        <div class="panel-head"><h2>练习与核查</h2></div>
+        <div class="exercise-list" id="exerciseList"></div>
+      </div>
+
+      <div class="panel practice-panel">
+        <div class="panel-head"><h2>练习场景</h2><button class="mini" id="btnStorePractice">存入本次输入</button></div>
+        <div id="practiceBody" class="practice-body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusLeft">就绪</span>
+    <span id="statusRight"></span>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="ecoModal" hidden>
+  <div class="modal eco-modal" role="dialog" aria-modal="true" aria-labelledby="ecoTitle">
+    <div class="modal-head">
+      <h2 id="ecoTitle">生态关卡视图</h2>
+      <button class="icon-btn" id="btnCloseEco" aria-label="关闭">×</button>
+    </div>
+    <div class="eco-body" id="ecoBody"></div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+<script src="js/map.js"></script>
+<script src="js/eco.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

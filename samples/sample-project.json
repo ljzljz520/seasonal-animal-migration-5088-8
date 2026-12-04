@@ -1,0 +1,1141 @@
+{
+  "format": "season-migration-project",
+  "version": 1,
+  "savedAt": "2026-12-04T10:52:34.227Z",
+  "name": "分旱湿季·三片草原",
+  "world": {
+    "version": 1,
+    "name": "分旱湿季·三片草原",
+    "grasslands": [
+      {
+        "id": "west",
+        "role": "origin",
+        "name": "西原草原",
+        "x": 0,
+        "dry": {
+          "patches": 6,
+          "foodPerPatch": 8,
+          "capacityPerPatch": 24,
+          "open": true
+        },
+        "wet": {
+          "patches": 9,
+          "foodPerPatch": 10,
+          "capacityPerPatch": 30,
+          "open": true
+        }
+      },
+      {
+        "id": "pass",
+        "role": "stopover",
+        "name": "走廊草原",
+        "x": 1,
+        "dry": {
+          "patches": 4,
+          "foodPerPatch": 6,
+          "capacityPerPatch": 20,
+          "open": true
+        },
+        "wet": {
+          "patches": 6,
+          "foodPerPatch": 7,
+          "capacityPerPatch": 24,
+          "open": true
+        }
+      },
+      {
+        "id": "east",
+        "role": "destination",
+        "name": "东岸草原",
+        "x": 2,
+        "dry": {
+          "patches": 7,
+          "foodPerPatch": 9,
+          "capacityPerPatch": 22,
+          "open": true
+        },
+        "wet": {
+          "patches": 10,
+          "foodPerPatch": 11,
+          "capacityPerPatch": 28,
+          "open": true
+        }
+      }
+    ],
+    "corridors": [
+      {
+        "id": "c1",
+        "role": "migration",
+        "name": "迁徙通廊",
+        "from": "west",
+        "to": "pass",
+        "dry": {
+          "capacity": 30,
+          "open": true
+        },
+        "wet": {
+          "capacity": 36,
+          "open": true
+        }
+      },
+      {
+        "id": "c2",
+        "role": "exit",
+        "name": "东出口",
+        "from": "pass",
+        "to": "east",
+        "dry": {
+          "capacity": 24,
+          "open": true
+        },
+        "wet": {
+          "capacity": 30,
+          "open": true
+        }
+      }
+    ],
+    "groups": [
+      {
+        "id": "A",
+        "name": "群 A",
+        "individuals": 120,
+        "color": "#e07a45"
+      },
+      {
+        "id": "B",
+        "name": "群 B",
+        "individuals": 80,
+        "color": "#5aa9e6"
+      }
+    ],
+    "arrivalOrder": [
+      "A",
+      "B"
+    ],
+    "config": {
+      "peakSeason": 0,
+      "openFromSeason": 0,
+      "boundaryPatches": 7,
+      "policy": "hold",
+      "detourCapacity": 12
+    }
+  },
+  "sim": {
+    "seasonIndex": 4,
+    "groups": {
+      "A": {
+        "origin": 0,
+        "queue": 18,
+        "stopover": 0,
+        "corridor": 6,
+        "detour": 0,
+        "destination": 96
+      },
+      "B": {
+        "origin": 0,
+        "queue": 44,
+        "stopover": 0,
+        "corridor": 0,
+        "detour": 0,
+        "destination": 36
+      }
+    },
+    "resources": null,
+    "foodUsed": null,
+    "tick": 0,
+    "lastTick": {
+      "seasonIndex": 3,
+      "seasonKey": "wet",
+      "tick": 4,
+      "order": [
+        "A",
+        "B"
+      ],
+      "perGroup": {
+        "A": {
+          "moved": 6,
+          "arrived": 6,
+          "queued": 0,
+          "detoured": 0,
+          "bounced": 0,
+          "consumedStopover": 0,
+          "congested": true
+        },
+        "B": {
+          "moved": 0,
+          "arrived": 0,
+          "queued": 0,
+          "detoured": 0,
+          "bounced": 30,
+          "consumedStopover": 0,
+          "congested": true
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "label": "第 1 季 · 第 1 拍",
+      "seasonIndex": 0,
+      "seasonKey": "dry",
+      "tick": 1,
+      "groups": {
+        "A": {
+          "origin": 90,
+          "queue": 30,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        },
+        "B": {
+          "origin": 50,
+          "queue": 30,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 140,
+        "queue": 60,
+        "stopover": 0,
+        "corridor": 0,
+        "detour": 0,
+        "destination": 0,
+        "startSide": 200,
+        "corridorSide": 0,
+        "inFlow": 60,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 0,
+        "waiting": 60,
+        "start": 140,
+        "corridor": 0,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 0 + 候迁 60 + 起点 140 + 途中 0 = 200"
+      }
+    },
+    {
+      "label": "第 1 季 · 第 2 拍",
+      "seasonIndex": 0,
+      "seasonKey": "dry",
+      "tick": 2,
+      "groups": {
+        "A": {
+          "origin": 60,
+          "queue": 30,
+          "stopover": 0,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 0
+        },
+        "B": {
+          "origin": 20,
+          "queue": 60,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 80,
+        "queue": 90,
+        "stopover": 0,
+        "corridor": 30,
+        "detour": 0,
+        "destination": 0,
+        "startSide": 170,
+        "corridorSide": 30,
+        "inFlow": 120,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 0,
+        "waiting": 90,
+        "start": 80,
+        "corridor": 30,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 0 + 候迁 90 + 起点 80 + 途中 30 = 200"
+      }
+    },
+    {
+      "label": "第 1 季 · 第 3 拍",
+      "seasonIndex": 0,
+      "seasonKey": "dry",
+      "tick": 3,
+      "groups": {
+        "A": {
+          "origin": 30,
+          "queue": 66,
+          "stopover": 24,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        },
+        "B": {
+          "origin": 0,
+          "queue": 50,
+          "stopover": 0,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 30,
+        "queue": 116,
+        "stopover": 24,
+        "corridor": 30,
+        "detour": 0,
+        "destination": 0,
+        "startSide": 146,
+        "corridorSide": 30,
+        "inFlow": 170,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 0,
+        "waiting": 116,
+        "start": 30,
+        "corridor": 30,
+        "stopover": 24,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 0 + 候迁 116 + 起点 30 + 途中 54 = 200"
+      }
+    },
+    {
+      "label": "第 1 季 · 第 4 拍",
+      "seasonIndex": 0,
+      "seasonKey": "dry",
+      "tick": 4,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 96,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 24
+        },
+        "B": {
+          "origin": 0,
+          "queue": 80,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 176,
+        "stopover": 0,
+        "corridor": 0,
+        "detour": 0,
+        "destination": 24,
+        "startSide": 176,
+        "corridorSide": 0,
+        "inFlow": 176,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 24,
+        "waiting": 176,
+        "start": 0,
+        "corridor": 0,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 24 + 候迁 176 + 起点 0 + 途中 0 = 200"
+      }
+    },
+    {
+      "label": "第 2 季 · 第 1 拍",
+      "seasonIndex": 1,
+      "seasonKey": "wet",
+      "tick": 1,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 60,
+          "stopover": 0,
+          "corridor": 36,
+          "detour": 0,
+          "destination": 24
+        },
+        "B": {
+          "origin": 0,
+          "queue": 80,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 140,
+        "stopover": 0,
+        "corridor": 36,
+        "detour": 0,
+        "destination": 24,
+        "startSide": 140,
+        "corridorSide": 36,
+        "inFlow": 176,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 24,
+        "waiting": 140,
+        "start": 0,
+        "corridor": 36,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 24 + 候迁 140 + 起点 0 + 途中 36 = 200"
+      }
+    },
+    {
+      "label": "第 2 季 · 第 2 拍",
+      "seasonIndex": 1,
+      "seasonKey": "wet",
+      "tick": 2,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 60,
+          "stopover": 36,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 24
+        },
+        "B": {
+          "origin": 0,
+          "queue": 44,
+          "stopover": 0,
+          "corridor": 36,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 104,
+        "stopover": 36,
+        "corridor": 36,
+        "detour": 0,
+        "destination": 24,
+        "startSide": 104,
+        "corridorSide": 36,
+        "inFlow": 176,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 24,
+        "waiting": 104,
+        "start": 0,
+        "corridor": 36,
+        "stopover": 36,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 24 + 候迁 104 + 起点 0 + 途中 72 = 200"
+      }
+    },
+    {
+      "label": "第 2 季 · 第 3 拍",
+      "seasonIndex": 1,
+      "seasonKey": "wet",
+      "tick": 3,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 60,
+          "stopover": 6,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 54
+        },
+        "B": {
+          "origin": 0,
+          "queue": 74,
+          "stopover": 6,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 0
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 134,
+        "stopover": 12,
+        "corridor": 0,
+        "detour": 0,
+        "destination": 54,
+        "startSide": 134,
+        "corridorSide": 0,
+        "inFlow": 146,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 54,
+        "waiting": 134,
+        "start": 0,
+        "corridor": 0,
+        "stopover": 12,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 54 + 候迁 134 + 起点 0 + 途中 12 = 200"
+      }
+    },
+    {
+      "label": "第 2 季 · 第 4 拍",
+      "seasonIndex": 1,
+      "seasonKey": "wet",
+      "tick": 4,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 24,
+          "stopover": 0,
+          "corridor": 36,
+          "detour": 0,
+          "destination": 60
+        },
+        "B": {
+          "origin": 0,
+          "queue": 74,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 6
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 98,
+        "stopover": 0,
+        "corridor": 36,
+        "detour": 0,
+        "destination": 66,
+        "startSide": 98,
+        "corridorSide": 36,
+        "inFlow": 134,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 66,
+        "waiting": 98,
+        "start": 0,
+        "corridor": 36,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 66 + 候迁 98 + 起点 0 + 途中 36 = 200"
+      }
+    },
+    {
+      "label": "第 3 季 · 第 1 拍",
+      "seasonIndex": 2,
+      "seasonKey": "dry",
+      "tick": 1,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 36,
+          "stopover": 24,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 60
+        },
+        "B": {
+          "origin": 0,
+          "queue": 44,
+          "stopover": 0,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 6
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 80,
+        "stopover": 24,
+        "corridor": 30,
+        "detour": 0,
+        "destination": 66,
+        "startSide": 80,
+        "corridorSide": 30,
+        "inFlow": 134,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 66,
+        "waiting": 80,
+        "start": 0,
+        "corridor": 30,
+        "stopover": 24,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 66 + 候迁 80 + 起点 0 + 途中 54 = 200"
+      }
+    },
+    {
+      "label": "第 3 季 · 第 2 拍",
+      "seasonIndex": 2,
+      "seasonKey": "dry",
+      "tick": 2,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 36,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 84
+        },
+        "B": {
+          "origin": 0,
+          "queue": 74,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 6
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 110,
+        "stopover": 0,
+        "corridor": 0,
+        "detour": 0,
+        "destination": 90,
+        "startSide": 110,
+        "corridorSide": 0,
+        "inFlow": 110,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 90,
+        "waiting": 110,
+        "start": 0,
+        "corridor": 0,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 90 + 候迁 110 + 起点 0 + 途中 0 = 200"
+      }
+    },
+    {
+      "label": "第 3 季 · 第 3 拍",
+      "seasonIndex": 2,
+      "seasonKey": "dry",
+      "tick": 3,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 6,
+          "stopover": 0,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 84
+        },
+        "B": {
+          "origin": 0,
+          "queue": 74,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 6
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 80,
+        "stopover": 0,
+        "corridor": 30,
+        "detour": 0,
+        "destination": 90,
+        "startSide": 80,
+        "corridorSide": 30,
+        "inFlow": 110,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 90,
+        "waiting": 80,
+        "start": 0,
+        "corridor": 30,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 90 + 候迁 80 + 起点 0 + 途中 30 = 200"
+      }
+    },
+    {
+      "label": "第 3 季 · 第 4 拍",
+      "seasonIndex": 2,
+      "seasonKey": "dry",
+      "tick": 4,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 36,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 84
+        },
+        "B": {
+          "origin": 0,
+          "queue": 44,
+          "stopover": 0,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 6
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 80,
+        "stopover": 0,
+        "corridor": 30,
+        "detour": 0,
+        "destination": 90,
+        "startSide": 80,
+        "corridorSide": 30,
+        "inFlow": 110,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 90,
+        "waiting": 80,
+        "start": 0,
+        "corridor": 30,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 90 + 候迁 80 + 起点 0 + 途中 30 = 200"
+      }
+    },
+    {
+      "label": "第 4 季 · 第 1 拍",
+      "seasonIndex": 3,
+      "seasonKey": "wet",
+      "tick": 1,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 30,
+          "stopover": 0,
+          "corridor": 6,
+          "detour": 0,
+          "destination": 84
+        },
+        "B": {
+          "origin": 0,
+          "queue": 44,
+          "stopover": 30,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 6
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 74,
+        "stopover": 30,
+        "corridor": 6,
+        "detour": 0,
+        "destination": 90,
+        "startSide": 74,
+        "corridorSide": 6,
+        "inFlow": 110,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 90,
+        "waiting": 74,
+        "start": 0,
+        "corridor": 6,
+        "stopover": 30,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 90 + 候迁 74 + 起点 0 + 途中 36 = 200"
+      }
+    },
+    {
+      "label": "第 4 季 · 第 2 拍",
+      "seasonIndex": 3,
+      "seasonKey": "wet",
+      "tick": 2,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 0,
+          "stopover": 6,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 84
+        },
+        "B": {
+          "origin": 0,
+          "queue": 38,
+          "stopover": 0,
+          "corridor": 6,
+          "detour": 0,
+          "destination": 36
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 38,
+        "stopover": 6,
+        "corridor": 36,
+        "detour": 0,
+        "destination": 120,
+        "startSide": 38,
+        "corridorSide": 36,
+        "inFlow": 80,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 120,
+        "waiting": 38,
+        "start": 0,
+        "corridor": 36,
+        "stopover": 6,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 120 + 候迁 38 + 起点 0 + 途中 42 = 200"
+      }
+    },
+    {
+      "label": "第 4 季 · 第 3 拍",
+      "seasonIndex": 3,
+      "seasonKey": "wet",
+      "tick": 3,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 24,
+          "stopover": 6,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 90
+        },
+        "B": {
+          "origin": 0,
+          "queue": 14,
+          "stopover": 0,
+          "corridor": 30,
+          "detour": 0,
+          "destination": 36
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 38,
+        "stopover": 6,
+        "corridor": 30,
+        "detour": 0,
+        "destination": 126,
+        "startSide": 38,
+        "corridorSide": 30,
+        "inFlow": 74,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 126,
+        "waiting": 38,
+        "start": 0,
+        "corridor": 30,
+        "stopover": 6,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 126 + 候迁 38 + 起点 0 + 途中 36 = 200"
+      }
+    },
+    {
+      "label": "第 4 季 · 第 4 拍",
+      "seasonIndex": 3,
+      "seasonKey": "wet",
+      "tick": 4,
+      "groups": {
+        "A": {
+          "origin": 0,
+          "queue": 18,
+          "stopover": 0,
+          "corridor": 6,
+          "detour": 0,
+          "destination": 96
+        },
+        "B": {
+          "origin": 0,
+          "queue": 44,
+          "stopover": 0,
+          "corridor": 0,
+          "detour": 0,
+          "destination": 36
+        }
+      },
+      "totals": {
+        "origin": 0,
+        "queue": 62,
+        "stopover": 0,
+        "corridor": 6,
+        "detour": 0,
+        "destination": 132,
+        "startSide": 62,
+        "corridorSide": 6,
+        "inFlow": 68,
+        "all": 200
+      },
+      "reconcile": {
+        "arrivals": 132,
+        "waiting": 62,
+        "start": 0,
+        "corridor": 6,
+        "stopover": 0,
+        "total": 200,
+        "check": 200,
+        "ok": true,
+        "note": "到达 132 + 候迁 62 + 起点 0 + 途中 6 = 200"
+      }
+    }
+  ],
+  "snapshots": [
+    {
+      "seasonIndex": 0,
+      "seasonKey": "dry",
+      "origin": 0,
+      "queue": 176,
+      "startSide": 176,
+      "corridor": 0,
+      "destination": 24,
+      "stopover": 0,
+      "sameSeason": true,
+      "label": "第 1 季 · 第 4 拍"
+    },
+    {
+      "seasonIndex": 1,
+      "seasonKey": "wet",
+      "origin": 0,
+      "queue": 98,
+      "startSide": 98,
+      "corridor": 36,
+      "destination": 66,
+      "stopover": 0,
+      "sameSeason": true,
+      "label": "第 2 季 · 第 4 拍"
+    },
+    {
+      "seasonIndex": 2,
+      "seasonKey": "dry",
+      "origin": 0,
+      "queue": 80,
+      "startSide": 80,
+      "corridor": 30,
+      "destination": 90,
+      "stopover": 0,
+      "sameSeason": true,
+      "label": "第 3 季 · 第 4 拍"
+    },
+    {
+      "seasonIndex": 3,
+      "seasonKey": "wet",
+      "origin": 0,
+      "queue": 62,
+      "startSide": 62,
+      "corridor": 6,
+      "destination": 132,
+      "stopover": 0,
+      "sameSeason": true,
+      "label": "第 4 季 · 第 4 拍"
+    }
+  ],
+  "practices": [
+    {
+      "id": "sample-1",
+      "name": "示例练习 · 四季度",
+      "fingerprint": "{\"g\":[[\"west\",\"origin\",6,8,24,true,9,10,30,true],[\"pass\",\"stopover\",4,6,20,true,6,7,24,true],[\"east\",\"destination\",7,9,22,true,10,11,28,true]],\"c\":[[\"c1\",\"west\",\"pass\",30,true,36,true],[\"c2\",\"pass\",\"east\",24,true,30,true]],\"o\":[\"A\",\"B\"],\"p\":[0,0,7,\"hold\",12],\"a\":[[\"A\",120],[\"B\",80]]}",
+      "seasons": 4,
+      "expectedTotal": 200,
+      "input": {
+        "world": {
+          "version": 1,
+          "name": "分旱湿季·三片草原",
+          "grasslands": [
+            {
+              "id": "west",
+              "role": "origin",
+              "name": "西原草原",
+              "x": 0,
+              "dry": {
+                "patches": 6,
+                "foodPerPatch": 8,
+                "capacityPerPatch": 24,
+                "open": true
+              },
+              "wet": {
+                "patches": 9,
+                "foodPerPatch": 10,
+                "capacityPerPatch": 30,
+                "open": true
+              }
+            },
+            {
+              "id": "pass",
+              "role": "stopover",
+              "name": "走廊草原",
+              "x": 1,
+              "dry": {
+                "patches": 4,
+                "foodPerPatch": 6,
+                "capacityPerPatch": 20,
+                "open": true
+              },
+              "wet": {
+                "patches": 6,
+                "foodPerPatch": 7,
+                "capacityPerPatch": 24,
+                "open": true
+              }
+            },
+            {
+              "id": "east",
+              "role": "destination",
+              "name": "东岸草原",
+              "x": 2,
+              "dry": {
+                "patches": 7,
+                "foodPerPatch": 9,
+                "capacityPerPatch": 22,
+                "open": true
+              },
+              "wet": {
+                "patches": 10,
+                "foodPerPatch": 11,
+                "capacityPerPatch": 28,
+                "open": true
+              }
+            }
+          ],
+          "corridors": [
+            {
+              "id": "c1",
+              "role": "migration",
+              "name": "迁徙通廊",
+              "from": "west",
+              "to": "pass",
+              "dry": {
+                "capacity": 30,
+                "open": true
+              },
+              "wet": {
+                "capacity": 36,
+                "open": true
+              }
+            },
+            {
+              "id": "c2",
+              "role": "exit",
+              "name": "东出口",
+              "from": "pass",
+              "to": "east",
+              "dry": {
+                "capacity": 24,
+                "open": true
+              },
+              "wet": {
+                "capacity": 30,
+                "open": true
+              }
+            }
+          ],
+          "groups": [
+            {
+              "id": "A",
+              "name": "群 A",
+              "individuals": 120,
+              "color": "#e07a45"
+            },
+            {
+              "id": "B",
+              "name": "群 B",
+              "individuals": 80,
+              "color": "#5aa9e6"
+            }
+          ],
+          "arrivalOrder": [
+            "A",
+            "B"
+          ],
+          "config": {
+            "peakSeason": 0,
+            "openFromSeason": 0,
+            "boundaryPatches": 7,
+            "policy": "hold",
+            "detourCapacity": 12
+          }
+        },
+        "sim": {
+          "seasonIndex": 0,
+          "groups": {
+            "A": {
+              "origin": 120,
+              "queue": 0,
+              "stopover": 0,
+              "corridor": 0,
+              "detour": 0,
+              "destination": 0
+            },
+            "B": {
+              "origin": 80,
+              "queue": 0,
+              "stopover": 0,
+              "corridor": 0,
+              "detour": 0,
+              "destination": 0
+            }
+          }
+        },
+        "fingerprint": "{\"g\":[[\"west\",\"origin\",6,8,24,true,9,10,30,true],[\"pass\",\"stopover\",4,6,20,true,6,7,24,true],[\"east\",\"destination\",7,9,22,true,10,11,28,true]],\"c\":[[\"c1\",\"west\",\"pass\",30,true,36,true],[\"c2\",\"pass\",\"east\",24,true,30,true]],\"o\":[\"A\",\"B\"],\"p\":[0,0,7,\"hold\",12],\"a\":[[\"A\",120],[\"B\",80]]}",
+        "total": 200,
+        "seasonIndex": 0,
+        "tick": 0,
+        "createdAt": "2026-12-04T10:52:34.227Z",
+        "extra": {}
+      }
+    }
+  ],
+  "ui": {
+    "ecoSelection": {
+      "kind": "practice",
+      "id": "sample-1"
+    }
+  }
+}
