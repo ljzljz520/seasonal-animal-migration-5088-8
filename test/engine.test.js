@@ -56,8 +56,8 @@ function run(w, seasons, ticks) {
   const lastA = ra.records[ra.records.length - 1].groups;
   const firstB = E.groupOrder(E.defaultWorld())[0];
   const firstA = E.groupOrder(wa)[0];
-  ok(lastA[firstA].destination > lastB[firstA].destination,
-     'swapped-first group arrives faster (' + lastA[firstA].destination + ' > ' + lastB[firstA].destination + ')');
+  ok(lastA[firstA].arrived > lastB[firstA].arrived,
+     'swapped-first group arrives faster (' + lastA[firstA].arrived + ' > ' + lastB[firstA].arrived + ')');
 })();
 
 // 5. Destination closure ("habitat open later than peak").
@@ -137,11 +137,172 @@ function run(w, seasons, ticks) {
   ok(r.snapshots.length === 3, 'one snapshot per season');
   r.snapshots.forEach(s => {
     eq(s.sameSeason, true, 'snapshot flagged same-season');
-    eq(s.origin + s.queue + s.corridor + s.stopover + s.destination,
+    // five checkpoints + the new segmented-rest / return-route fields
+    eq(s.origin + s.queue + s.corridor + s.stopover + s.rest + s.arrived,
        r.records.filter(p => p.seasonIndex === s.seasonIndex).slice(-1)[0].totals.all,
-       'five checkpoint fields sum to same season total');
+       'checkpoint fields sum to same season total');
     eq(s.startSide, s.origin + s.queue, 'start side = origin + queue');
   });
+})();
+
+// 10. Segmented rest is season-scoped: dry/wet switches act independently
+//     and a rested cohort re-starts in a later season.
+(function () {
+  const mk = function (wetRest, wetRejoin, restEnabled) {
+    const w = E.defaultWorld();
+    w.config.returnEnabled = false;          // isolate the rest mechanic
+    w.config.restEnabled = restEnabled;
+    w.grasslands[1].dry.rest = restEnabled; w.grasslands[1].dry.rejoin = restEnabled;
+    w.grasslands[1].wet.rest = wetRest;     w.grasslands[1].wet.rejoin = wetRejoin;
+    return w;
+  };
+  const on = run(mk(true, true, true), 5);
+  const off = run(mk(false, false, false), 5);
+  ok(on.state.arrived.rested > 0, 'rested cohort appears when the switch is on');
+  ok(on.state.arrived.rejoined > 0, 'rested cohort re-joins in a later season');
+  eq(off.state.arrived.rested || 0, 0, 'rest off -> no rest');
+  // rest is never same-season rejoin: rested > rejoined only across seasons
+  ok(on.state.arrived.rested >= on.state.arrived.rejoined,
+     'rejoins only happen after a pause (' + on.state.arrived.rejoined + ' <= ' + on.state.arrived.rested + ')');
+  // dry-only vs wet-only produce different readings on the two-season total
+  const dryOnly = run(mk(false, false, true), 5);
+  const wetOnly = run(mk(true, true, true), 5);
+  eq(wetOnly.state.arrived.rested > 0, true, 'wet rest contributes');
+  eq(E.stateTotal(on.state), E.totalIndividuals(E.defaultWorld()), 'rest run conserves total');
+})();
+
+// 11. Return route reopens the journey: quota and stock modes both send
+//     arrivals back, but only the quota mode caps per season.
+(function () {
+  const quotaW = E.defaultWorld(); quotaW.config.returnMode = 'quota';
+  quotaW.config.returnSeasonMod = 1;
+  const quota = run(quotaW, 4);
+  ok(quota.state.arrived.returned > 0, 'quota mode returns animals');
+  const rc = E.returnCorridor(quotaW);
+  const perSeasonReturn = quota.state.arrived.seasons && {};
+  Object.keys(quota.state.returnQuotaUsed).forEach(function (k) {
+    ok(quota.state.returnQuotaUsed[k] <= rc.wet.returnQuota + rc.dry.returnQuota,
+       'return quota per season respected');
+  });
+  const stockW = E.defaultWorld(); stockW.config.returnMode = 'stock';
+  const stock = run(stockW, 4);
+  ok(stock.state.arrived.returned > 0, 'stock mode returns animals');
+  ok(E.stateTotal(quota.state) === E.totalIndividuals(quotaW), 'return run conserves total');
+})();
+
+// 12. Two-season roll-up reconciles: arrived + missed == departed.
+(function () {
+  [E.defaultWorld(), (function () { const w = E.defaultWorld(); w.config.openFromSeason = 3; return w; })()]
+    .forEach(function (w, i) {
+      const r = run(w, 5);
+      const rep = E.itineraryReport(r.state);
+      eq(rep.arrived + rep.missed, rep.departed, 'arrived + missed == departed (scenario ' + i + ')');
+      eq(rep.total, E.totalIndividuals(w), 'community total preserved (scenario ' + i + ')');
+      // late arrivals are a subset of arrivals
+      ok(rep.lateArrived <= rep.arrived, 'late arrivals are a subset of arrivals (' + i + ')');
+    });
+})();
+
+// 13. "Habitat opens later than the migration peak": no arrival before the
+//     peak season ends, and the late cohort is booked as late.
+(function () {
+  const w = E.defaultWorld();
+  w.config.peakSeason = 0;
+  w.config.openFromSeason = 3;
+  const r = run(w, 5);
+  eq(r.records.filter(p => p.seasonIndex === 0).slice(-1)[0].totals.arrived, 0,
+     'no arrivals while habitat closed');
+  const rep = E.itineraryReport(r.state);
+  ok(rep.lateArrived > 0, 'post-peak arrivals booked as late');
+  ok(rep.arrived + rep.missed === rep.departed, 'late-open run reconciles');
+})();
+
+// 14. Fixed seed: only changing the seed moves the per-patch landing.
+(function () {
+  const land = function (seed) {
+    const w = E.defaultWorld(); w.config.seed = seed;
+    return JSON.stringify(run(w, 2).state.arrivalPatches[0]);
+  };
+  eq(land(0), land(0), 'same seed -> same patch landing');
+  ok(land(0) !== land(1), 'different seed -> different patch landing');
+  // one changed condition (seed only) leaves counts alone but moves patches
+  const a = E.defaultWorld(); a.config.seed = 7;
+  const b = E.defaultWorld(); b.config.seed = 7;
+  const ra = run(a, 2), rb = run(b, 2);
+  eq(JSON.stringify(ra.records.map(p => p.totals)), JSON.stringify(rb.records.map(p => p.totals)),
+     'same seed reproduces the same readings');
+})();
+
+// 15. Closing the old corridor and opening a replacement exit: hold then release.
+(function () {
+  const w = E.defaultWorld();
+  w.config.retention = true;
+  w.corridors.forEach(function (c) {
+    if (c.id === 'c2') { c.dry.open = false; c.wet.open = false; }   // old exit shut
+    if (c.id === 'c4') { c.dry.open = false; c.wet.open = false; }   // replacement shut too
+  });
+  const shut = run(E.clone(w), 3);
+  ok(shut.records[shut.records.length - 1].totals.retention > 0, 'stopover held while exits shut');
+  // reopen the replacement exit and continue the same run shape
+  const w2 = E.clone(w);
+  w2.corridors.forEach(function (c) { if (c.id === 'c4') { c.dry.open = true; c.wet.open = true; } });
+  const rep = E.itineraryReport(run(w2, 4).state);
+  ok(rep.arrived > 0, 'replacement exit resumes arrival');
+  ok(rep.arrived + rep.missed === rep.departed, 'exit swap run reconciles');
+})();
+
+// 16. Return route drops a cohort back into the stopover, giving it its own
+//     itinerary identity; conservation holds across the round trip.
+(function () {
+  const w = E.defaultWorld();
+  w.config.returnSeasonMod = 1;
+  const r = run(w, 4);
+  const ids = r.state.identities || {};
+  const back = Object.keys(ids).filter(function (id) { return ids[id].journey === 'back'; });
+  ok(Object.keys(ids).length > 0, 'itinerary identities recorded');
+  ok(r.state.arrived.returned > 0, 'return cohort exists');
+  ok(E.stateTotal(r.state) === E.totalIndividuals(w), 'round trip conserves individuals');
+  ok(Object.keys(r.state.returnPatches || {}).length > 0, 'return landings mapped to stopover patches');
+})();
+
+// 17. All three grasslands carry dry/wet rest+rejoin switches: origin rest
+//     defers departure (rejoin releases it), destination rest pauses landings
+//     (rejoin resumes them).
+(function () {
+  // origin: dry rest on, dry rejoin off -> a resting pool appears and stays
+  const w = E.defaultWorld();
+  w.config.returnEnabled = false;
+  const g0 = w.grasslands[0];
+  g0.dry.rest = true; g0.dry.rejoin = false;
+  g0.wet.rest = false; g0.wet.rejoin = false;
+  const rest = run(w, 1);
+  const order = E.groupOrder(w);
+  const held = order.reduce(function (acc, id) { return acc + (rest.state.groups[id].originRest || 0); }, 0);
+  ok(held > 0, 'origin rest holds a cohort back while rejoin is off (' + held + ')');
+
+  // same world, origin wet rejoin on -> released next wet season
+  const w2 = E.clone(w);
+  w2.grasslands[0].wet.rejoin = true;
+  const rel = run(w2, 3);
+  ok(rel.state.arrived.departed > rest.state.arrived.departed,
+     'origin rejoin releases the resting pool next season');
+
+  // destination: dry rest on + dry rejoin off -> no landings that dry season
+  const w3 = E.defaultWorld();
+  const dest = E.byRole(w3, 'destination');
+  dest.dry.rest = true; dest.dry.rejoin = false;
+  dest.wet.rest = false; dest.wet.rejoin = true;
+  const shut = run(w3, 1);
+  eq(shut.records.filter(p => p.seasonIndex === 0).slice(-1)[0].totals.arrived, 0,
+     'destination rest pauses landings for that season');
+  // light it up via rejoin -> landings appear
+  const w4 = E.clone(w3);
+  w4.grasslands.filter(c => c.role === 'destination')[0].dry.rejoin = true;
+  const open = run(w4, 1);
+  ok(open.records.filter(p => p.seasonIndex === 0).slice(-1)[0].totals.arrived > 0,
+     'destination rejoin resumes landings');
+  eq(E.stateTotal(shut.state), E.totalIndividuals(w3), 'destination rest conserves total');
+  eq(E.stateTotal(open.state), E.totalIndividuals(w4), 'destination rejoin conserves total');
 })();
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

@@ -105,11 +105,92 @@
   }
 
   function normalizeWorld() {
+    if (!S.world.config) S.world.config = {};
+    const cfg = S.world.config;
+    // carry every new seasonal-migration switch with a safe default so older
+    // project files keep loading and running
+    const defaults = {
+      seed: 0, restEnabled: true, rejoinEnabled: true, returnEnabled: true,
+      returnMode: 'quota', returnQuota: 6, returnSeasonMod: 1,
+      retention: false, retentionTap: false, returnCorridorId: 'c3'
+    };
+    Object.keys(defaults).forEach(function (k) {
+      if (cfg[k] == null) cfg[k] = defaults[k];
+    });
+    if (cfg.returnMode !== 'stock') cfg.returnMode = 'quota';
+    S.world.grasslands.forEach(function (g) {
+      ['dry', 'wet'].forEach(function (s) {
+        if (!g[s]) return;
+        // new rules default to the same per-role intent as defaultWorld:
+        // stopover rests; origin and destination start with the rule off
+        const on = g.role === 'stopover';
+        if (g[s].rest == null) g[s].rest = on;
+        if (g[s].rejoin == null) g[s].rejoin = on;
+        if (g[s].returnQuota == null) g[s].returnQuota = 0;
+      });
+    });
+    S.world.corridors.forEach(function (c) {
+      ['dry', 'wet'].forEach(function (s) {
+        if (!c[s]) return;
+        if (c[s].returnQuota == null) c[s].returnQuota = 0;
+      });
+    });
+    if (!E.returnCorridor(S.world)) {
+      S.world.corridors.push({ id: 'c3', role: 'return', name: '返迁备用通道',
+        from: 'east', to: 'pass',
+        dry: { capacity: 12, open: true, returnQuota: 6 },
+        wet: { capacity: 14, open: true, returnQuota: 7 } });
+    }
     S.world.groups.forEach(function (g) {
+      const slots = ['origin', 'queue', 'corridor', 'stopover', 'detour', 'rest',
+        'originRest', 'retention', 'returning', 'arrived', 'lateArrived'];
       if (!(g.id in S.sim.groups)) {
-        S.sim.groups[g.id] = { origin: Math.max(0, g.individuals | 0), queue: 0,
-          stopover: 0, corridor: 0, detour: 0, destination: 0 };
+        S.sim.groups[g.id] = E.emptyGroups(S.world)[g.id] || {};
+        S.sim.groups[g.id].origin = Math.max(0, g.individuals | 0);
+      } else {
+        slots.forEach(function (k) {
+          if (S.sim.groups[g.id][k] == null) S.sim.groups[g.id][k] = 0;
+        });
+        // legacy state kept "destination"; fold each nonzero value into
+        // "arrived" exactly once (new runs never write destination)
+        if (S.sim.groups[g.id].destination > 0) {
+          S.sim.groups[g.id].arrived += S.sim.groups[g.id].destination;
+          S.sim.groups[g.id].destination = 0;
+        }
       }
+    });
+    if (!S.sim.identities) S.sim.identities = {};
+    if (!S.sim.returnQuotaUsed) S.sim.returnQuotaUsed = {};
+    if (S.sim.peakSeason == null) S.sim.peakSeason = S.world.config.peakSeason;
+    if (S.sim.arrived && S.sim.arrived.sum != null) S.sim.arrived.arrived = S.sim.arrived.sum;
+    if (!S.sim.arrived) S.sim.arrived = E.initialState(S.world).arrived;
+    if (!S.sim.arrived.byGroup) S.sim.arrived = E.initialState(S.world).arrived;
+    // rebuild cumulative counters from live groups when an older file lacks
+    // them, so the two-season roll-up and peak meaning stay consistent
+    const anyCumulative = Object.keys(S.sim.arrived.byGroup || {}).some(function (id) {
+      const it = S.sim.arrived.byGroup[id];
+      return it && (it.arrived || it.missed || it.departed);
+    });
+    if (!anyCumulative) {
+      S.sim.arrived = E.initialState(S.world).arrived;
+      Object.keys(S.sim.groups).forEach(function (id) {
+        const st = S.sim.arrived.byGroup[id];
+        if (!st) return;
+        const g = S.sim.groups[id];
+        st.arrived = g.arrived || 0;
+        st.lateArrived = g.lateArrived || 0;
+        st.departed = (g.queue || 0) + (g.corridor || 0) + (g.stopover || 0) +
+          (g.detour || 0) + (g.rest || 0) + (g.retention || 0) + (g.returning || 0) + (g.arrived || 0);
+        S.sim.arrived.arrived += st.arrived;
+        S.sim.arrived.lateArrived += st.lateArrived;
+        S.sim.arrived.departed += st.departed;
+      });
+    }
+    Object.keys(S.sim.arrived.byGroup || {}).forEach(function (id) {
+      const it = S.sim.arrived.byGroup[id];
+      if (it.missed == null) it.missed = 0;
+      if (it.lateArrived == null) it.lateArrived = 0;
+      if (it.returned == null) it.returned = 0;
     });
     const dest = E.byRole(S.world, 'destination');
     const maxPatches = Math.max(dest.dry.patches, dest.wet.patches);
@@ -118,6 +199,8 @@
     range.max = String(Math.max(1, Math.max(dest.dry.patches, dest.wet.patches)));
     range.value = String(S.world.config.boundaryPatches);
     $('boundaryOut').textContent = String(S.world.config.boundaryPatches);
+    const seedInput = $('seedInput');
+    if (seedInput) seedInput.value = String(S.world.config.seed);
   }
 
   function bootstrap() {
@@ -137,26 +220,6 @@
     normalizeWorld();
   }
 
-  /* expose a compact API for scripted verification */
-  window.MigApp = {
-    state: S,
-    E: E,
-    advanceSeason: function () { return advanceSeason(); },
-    stepTick: function () { return stepTick(); },
-    advanceSeasons: function (n) { for (let i = 0; i < n; i++) advanceSeason(); },
-    setBoundary: function (n) { setBoundary(n); },
-    runExercise: function (id) { return runExercise(id); },
-    storePractice: function () { return storePractice(); },
-    recomputePractice: function (id) { return recomputePractice(id); },
-    saveProject: function () { return projectPayload(); },
-    loadProjectData: function (d) { loadProjectData(d); renderAll(); },
-    selectEco: function (kind, id) { selectEco(kind, id); },
-    openEco: function () { openEco(); },
-    closeEco: function () { closeEco(); },
-    totalIndividuals: function () { return totalsNow().all; },
-    renderAll: function () { renderAll(); }
-  };
-
   /* shared action registry populated by ui.js; map.js and the public API
    * dispatch through it so load order stays simple. */
   const fns = {};
@@ -169,6 +232,10 @@
     stepTick: function () { return fns.stepTick(); },
     advanceSeasons: function (n) { for (let i = 0; i < n; i++) fns.advanceSeason(); },
     setBoundary: function (n) { fns.applyBoundary(n); },
+    setRule: function (rule, value, seasonKey, role) { return fns.applyRule(rule, value, seasonKey, role); },
+    setConfig: function (key, value) { return fns.applyConfig(key, value); },
+    toggleExit: function (id, open, seasonKey) { return fns.applyExit(id, open, seasonKey); },
+    itinerary: function () { return E.itineraryReport(S.sim); },
     runExercise: function (id) { return fns.runExercise(id); },
     storePractice: function () { return fns.storePractice(); },
     recomputePractice: function (id) { return fns.recomputePractice(id); },

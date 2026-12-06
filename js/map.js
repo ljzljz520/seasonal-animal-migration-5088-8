@@ -44,14 +44,19 @@
   }
 
   function corridorGeom(rects, role) {
-    const c = S.world.corridors.filter(function (x) { return x.role === role; })[0];
+    const cells = S.world.corridors.filter(function (x) {
+      return x.role === role && (role !== 'exit' || x[E.seasonAt(S.sim.seasonIndex).key].open);
+    });
+    const c = cells[0];
     if (!c) return null;
     const from = rects.filter(function (r) { return r.id === c.from; })[0] || rects[0];
     const to = rects.filter(function (r) { return r.id === c.to; })[0] || rects[rects.length - 1];
+    const back = c.from === to.id;   // return route runs right->left
     return {
       id: c.id,
-      x1: from.x + from.w, x2: to.x,
-      y: from.y + from.h * 0.44,
+      x1: back ? to.x : from.x + from.w,
+      x2: back ? from.x + from.w : to.x,
+      y: from.y + from.h * 0.44 + (role === 'return' ? from.h * 0.18 : 0),
       h: Math.max(18, from.h * 0.16),
       open: c[E.seasonAt(S.sim.seasonIndex).key].open,
       capacity: c[E.seasonAt(S.sim.seasonIndex).key].capacity,
@@ -135,7 +140,7 @@
       ctx.fillText(roleMap[r.role] + ' · 生效地块 ' + drawn + '/' + total + (open ? '' : ' · 未开放'), r.x + 14, r.y + 40);
 
       // per-stage counts
-      const stage = { origin: totals.origin, stopover: totals.stopover, destination: totals.destination }[r.role];
+      const stage = { origin: totals.origin, stopover: totals.stopover, destination: totals.arrived }[r.role];
       drawStageToken(r, totals, gc);
 
       // draggable boundary handle on destination
@@ -161,7 +166,9 @@
     const cg = corridorGeom(rects, 'migration');
     if (cg) drawCorridor(cg, totals.corridor, totals.detour, 'migration');
     const ex = corridorGeom(rects, 'exit');
-    if (ex) drawCorridor(ex, totals.destination, 0, 'exit');
+    if (ex) drawCorridor(ex, totals.arrived, 0, 'exit');
+    const rt = corridorGeom(rects, 'return');
+    if (rt) drawCorridor(rt, totals.returning, 0, 'return');
 
     // flow arrows (queue / detour)
     drawStreams(rects, totals);
@@ -178,7 +185,7 @@
     ctx.fillStyle = '#e8eef2';
     ctx.font = '700 15px "Noto Sans CJK SC", "Segoe UI", "PingFang SC", sans-serif';
     const label = { origin: '起点', stopover: '停歇', destination: '抵达' }[r.role];
-    const val = { origin: totals.origin, stopover: totals.stopover, destination: totals.destination }[r.role];
+    const val = { origin: totals.origin, stopover: totals.stopover, destination: totals.arrived }[r.role];
     ctx.fillText('▲ ' + label + ' ' + val, x + boxW / 2, y + 19);
     ctx.textAlign = 'left';
   }
@@ -191,22 +198,25 @@
     if (blocked) { grd.addColorStop(0, 'rgba(217,105,95,.16)'); grd.addColorStop(1, 'rgba(217,105,95,.06)'); }
     else { grd.addColorStop(0, 'rgba(106,169,224,.26)'); grd.addColorStop(1, 'rgba(106,169,224,.10)'); }
     ctx.fillStyle = grd;
-    roundRect(c.x1, c.y, c.x2 - c.x1, c.h, c.h / 2); ctx.fill();
+    const cx = Math.min(c.x1, c.x2), cw2 = Math.abs(c.x2 - c.x1);
+    roundRect(cx, c.y, cw2, c.h, c.h / 2); ctx.fill();
     ctx.strokeStyle = blocked ? 'rgba(217,105,95,.6)' : 'rgba(106,169,224,.5)';
     ctx.lineWidth = 1.4;
     if (blocked) ctx.setLineDash([7, 5]);
-    roundRect(c.x1, c.y, c.x2 - c.x1, c.h, c.h / 2); ctx.stroke();
+    roundRect(cx, c.y, cw2, c.h, c.h / 2); ctx.stroke();
     ctx.setLineDash([]);
 
     // capacity pips
     const cap = Math.max(0, c.capacity);
     const slots = Math.min(28, Math.max(1, cap));
-    const pad = 12, usable = (c.x2 - c.x1) - pad * 2;
+    const left = Math.min(c.x1, c.x2), right = Math.max(c.x1, c.x2);
+    const pad = 12, usable = (right - left) - pad * 2;
     const step = usable / slots;
+    const tint = kind === 'return' ? '#c9a3e8' : '#6aa9e0';
     for (let i = 0; i < slots; i++) {
-      const px = c.x1 + pad + step * i + step * 0.12;
+      const px = left + pad + step * i + step * 0.12;
       const filled = i < inTransit;
-      ctx.fillStyle = filled ? '#6aa9e0' : 'rgba(255,255,255,.14)';
+      ctx.fillStyle = filled ? tint : 'rgba(255,255,255,.14)';
       ctx.beginPath();
       ctx.arc(px + step * 0.38, c.y + c.h / 2, Math.min(4.2, step * 0.38), 0, Math.PI * 2);
       ctx.fill();
@@ -223,16 +233,16 @@
     ctx.fillStyle = blocked ? '#d9695f' : '#8b98a3';
     ctx.font = '10.5px "Noto Sans CJK SC", "Segoe UI", "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
-    const tag = (kind === 'exit' ? '出口 ' : '通廊 ') + (blocked ? '关闭' : '容量 ' + c.capacity);
+    const tag = (kind === 'exit' ? '出口 ' : (kind === 'return' ? '返迁 ' : '通廊 ')) + (blocked ? '关闭' : '容量 ' + c.capacity);
     ctx.fillText(tag, (c.x1 + c.x2) / 2, c.y - 7);
     ctx.fillStyle = '#6d7a85';
     ctx.font = '9.5px "Noto Sans CJK SC", "Segoe UI", "PingFang SC", sans-serif';
     ctx.fillText(c.name, (c.x1 + c.x2) / 2, c.y + c.h + 13);
     ctx.textAlign = 'left';
     ctx.save();
-    if (kind === 'exit' && !blocked) {
-      // arrival arrow
-      drawArrow(c.x2 - 16, c.y + c.h / 2, 12, '#6aa9e0');
+    if ((kind === 'exit' || kind === 'return') && !blocked) {
+      const dir = kind === 'return' ? -1 : 1;
+      drawArrow(c.x2 - 16 * dir, c.y + c.h / 2, 12 * dir, kind === 'return' ? '#c9a3e8' : '#6aa9e0');
     }
     ctx.restore();
     ctx.restore();

@@ -65,7 +65,7 @@
             <thead>
               <tr>
                 <th>期</th><th>起点</th><th>候迁</th><th>通廊</th><th>绕行</th>
-                <th>停歇地</th><th>抵达</th><th>合计</th><th>对账</th>
+                <th>停歇地</th><th>停歇/滞留</th><th>返迁</th><th>抵达</th><th>合计</th><th>对账</th>
               </tr>
             </thead>
             <tbody id="ledgerBody"></tbody>
@@ -78,6 +78,16 @@
       <div class="panel conditions-panel">
         <div class="panel-head"><h2>当季生效栖地条件</h2><span class="pill" id="condSeason">旱季</span></div>
         <div id="conditionsBody" class="conditions-body"></div>
+      </div>
+
+      <div class="panel rules-panel">
+        <div class="panel-head"><h2>分段停歇 · 返迁路线</h2><span class="pill" id="rulesPill">旱/湿季</span></div>
+        <div id="rulesBody" class="rules-body"></div>
+      </div>
+
+      <div class="panel account-panel">
+        <div class="panel-head"><h2>两季累积核算</h2><span class="pill" id="accountPill"></span></div>
+        <div id="accountBody" class="account-body"></div>
       </div>
 
       <div class="panel groups-panel">
