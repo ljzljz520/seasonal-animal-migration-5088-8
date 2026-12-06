@@ -16,13 +16,15 @@
           "patches": 6,
           "foodPerPatch": 8,
           "capacityPerPatch": 24,
-          "open": true
+          "open": true,
+          "returnOpen": true
         },
         "wet": {
           "patches": 9,
           "foodPerPatch": 10,
           "capacityPerPatch": 30,
-          "open": true
+          "open": true,
+          "returnOpen": true
         }
       },
       {
@@ -34,13 +36,15 @@
           "patches": 4,
           "foodPerPatch": 6,
           "capacityPerPatch": 20,
-          "open": true
+          "open": true,
+          "returnOpen": true
         },
         "wet": {
           "patches": 6,
           "foodPerPatch": 7,
           "capacityPerPatch": 24,
-          "open": true
+          "open": true,
+          "returnOpen": true
         }
       },
       {
@@ -52,13 +56,15 @@
           "patches": 7,
           "foodPerPatch": 9,
           "capacityPerPatch": 22,
-          "open": true
+          "open": true,
+          "returnOpen": true
         },
         "wet": {
           "patches": 10,
           "foodPerPatch": 11,
           "capacityPerPatch": 28,
-          "open": true
+          "open": true,
+          "returnOpen": true
         }
       }
     ],
@@ -117,7 +123,14 @@
       "openFromSeason": 0,
       "boundaryPatches": 7,
       "policy": "hold",
-      "detourCapacity": 12
+      "detourCapacity": 12,
+      "returnRoute": {
+        "enabled": false,
+        "mode": "quota",
+        "quota": 12,
+        "breedingDeadlineSeason": 1,
+        "seed": 20260101
+      }
     }
   },
   "sim": {
@@ -129,7 +142,9 @@
         "stopover": 0,
         "corridor": 6,
         "detour": 0,
-        "destination": 96
+        "destination": 96,
+        "returning": 0,
+        "home": 0
       },
       "B": {
         "origin": 0,
@@ -137,7 +152,9 @@
         "stopover": 0,
         "corridor": 0,
         "detour": 0,
-        "destination": 36
+        "destination": 36,
+        "returning": 0,
+        "home": 0
       }
     },
     "resources": null,
@@ -171,7 +188,10 @@
           "congested": true
         }
       }
-    }
+    },
+    "journeys": [],
+    "breedingMissed": {},
+    "returnUsed": 0
   },
   "records": [
     {

@@ -86,13 +86,23 @@
       throw new Error('不是有效的项目文件');
     }
     S.world = E.clone(data.world);
+    E.ensureWorld(S.world);
     if (data.sim && data.sim.groups) {
       S.sim = E.clone(data.sim);
-      if (!S.sim.resources) S.sim.resources = null;
+      E.normalizeState(S.sim, S.world);
     } else {
       S.sim = E.initialState(S.world);
     }
     S.records = Array.isArray(data.records) ? data.records : [];
+    S.records.forEach(function (r) {
+      if (!r.totals) r.totals = E.flowTotals(r.groups || {});
+      if (!r.reconcile) r.reconcile = E.reconcilePeriod(r);
+      if (!r.journey) r.journey = { journeys: r.journeys || [], outbound: 0, ret: 0,
+        arrived: 0, stranded: 0, missed: 0 };
+      if (!Number.isFinite(Number(r.missedBreeding))) r.missedBreeding = 0;
+      if (!Number.isFinite(Number(r.seasonArrived))) r.seasonArrived = 0;
+      if (!Number.isFinite(Number(r.seasonReturned))) r.seasonReturned = 0;
+    });
     S.snapshots = Array.isArray(data.snapshots) ? data.snapshots : [];
     S.ecoSelection = (data.ui && data.ui.ecoSelection) || S.ecoSelection;
     if (Array.isArray(data.practices)) S.practices = data.practices;
@@ -105,12 +115,14 @@
   }
 
   function normalizeWorld() {
+    E.ensureWorld(S.world);
     S.world.groups.forEach(function (g) {
       if (!(g.id in S.sim.groups)) {
         S.sim.groups[g.id] = { origin: Math.max(0, g.individuals | 0), queue: 0,
-          stopover: 0, corridor: 0, detour: 0, destination: 0 };
+          stopover: 0, corridor: 0, detour: 0, destination: 0, returning: 0, home: 0 };
       }
     });
+    E.normalizeState(S.sim, S.world);
     const dest = E.byRole(S.world, 'destination');
     const maxPatches = Math.max(dest.dry.patches, dest.wet.patches);
     S.world.config.boundaryPatches = Math.min(S.world.config.boundaryPatches, maxPatches);
@@ -177,6 +189,13 @@
     selectEco: function (kind, id) { fns.selectEco(kind, id); },
     openEco: function () { fns.openEco(); },
     closeEco: function () { fns.closeEco(); },
+    setReturnRoute: function (enabled) { E.toggleReturnRoute(S.world, enabled); fns.renderAll(); return S.world.config.returnRoute; },
+    setReturnMode: function (mode) { E.setReturnMode(S.world, mode); fns.renderAll(); return S.world.config.returnRoute; },
+    setReturnQuota: function (n) { E.setReturnQuota(S.world, n); fns.renderAll(); return S.world.config.returnRoute; },
+    toggleGrassReturn: function (id, season, open) { E.toggleGrassReturnOpen(S.world, id, season, open); fns.renderAll(); return S.world; },
+    attribution: function (seasonIndex, seed) {
+      return E.communityAttribution(E.clone(S.world), { seasonIndex: seasonIndex, seed: seed, groups: S.sim.groups });
+    },
     totalIndividuals: function () { return totalsNow().all; },
     renderAll: function () { fns.renderAll(); }
   };

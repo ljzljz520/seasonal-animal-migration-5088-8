@@ -79,6 +79,7 @@
     renderMap();
     renderLedger();
     renderConditions();
+    renderReturn();
     renderGroups();
     renderExercises();
     renderPractice();
@@ -133,7 +134,7 @@
       return S.ledgerSeason === 'all' || r.seasonIndex === S.ledgerSeason;
     });
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#8b98a3;padding:18px">尚无记录——点击「推进季节」或「单拍」开始。</td></tr>';
+      body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#8b98a3;padding:18px">尚无记录——点击「推进季节」或「单拍」开始。</td></tr>';
       return;
     }
     let html = '';
@@ -151,6 +152,8 @@
         '<td' + (t.detour ? '' : ' class="zero"') + '>' + fmt(t.detour) + '</td>' +
         '<td>' + fmt(t.stopover) + '</td>' +
         '<td>' + fmt(t.destination) + '</td>' +
+        '<td' + ((t.returning || 0) ? '' : ' class="zero"') + '>' + fmt(t.returning || 0) + '</td>' +
+        '<td' + ((t.home || 0) ? '' : ' class="zero"') + '>' + fmt(t.home || 0) + '</td>' +
         '<td><b>' + fmt(mid) + '</b></td>' +
         '<td class="' + (r.reconcile.ok ? 'ok' : 'bad') + '">' + (r.reconcile.ok ? '✓ ' : '✗ ') + fmt(r.reconcile.check) + '</td>' +
         '</tr>';
@@ -176,6 +179,11 @@
       ['拥堵策略', c.policy === 'detour' ? '绕行（上限 ' + c.detourCapacity + '）' : '滞留'],
       ['抵达顺序', c.arrivalOrder.join(' → ')]
     ];
+    const rr = c.returnRoute;
+    rows.push(['返迁路线', rr.enabled
+      ? (rr.mode === 'inventory' ? '按停歇地库存' : '预留配额 ' + rr.quota)
+      : '关闭']);
+    rows.push(['繁殖截止', '第 ' + (rr.breedingDeadlineSeason + 1) + ' 季' + (rr.pastDeadline ? ' · 已截止' : '')]);
     let html = rows.map(function (r, i) {
       const warn = (i === 2 && openLate) ? ' warn' : '';
       return '<div class="cond-row"><span class="label">' + r[0] + '</span><span class="value' + warn + '">' + r[1] + '</span></div>';
@@ -200,6 +208,77 @@
       '</span> <span class="unit">' + unit + '</span></div>';
   }
 
+  /* Return-route controls: total switch, mode, quota, deadline, seed, plus
+   * per-grassland dry/wet toggles that let the three grasslands open or close
+   * the return leg season by season. */
+  function renderReturn() {
+    const rr = S.world.config.returnRoute;
+    $('returnPill').textContent = rr.enabled
+      ? (rr.mode === 'inventory' ? '库存接纳' : '配额 ' + rr.quota)
+      : '关闭';
+    $('returnEnabled').checked = rr.enabled;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="returnMode"]'), function (el) {
+      el.checked = el.value === rr.mode;
+    });
+    $('returnQuota').value = String(rr.quota);
+    $('returnDeadline').value = String(rr.breedingDeadlineSeason);
+    $('returnSeed').value = String(rr.seed);
+
+    const names = { origin: '西原', stopover: '走廊', destination: '东岸' };
+    let html = '';
+    S.world.grasslands.forEach(function (g) {
+      html += '<div class="toggle-grass"><h3>' + names[g.role] + ' · ' + g.name + '</h3><div class="toggle-seasons">';
+      E.SEASONS.forEach(function (s) {
+        const open = g[s.key].returnOpen;
+        html += '<button class="tiny' + (open ? ' on' : '') + '" data-grass="' + g.id + '" data-season="' + s.key + '">' +
+          s.name + ' ' + (open ? '开' : '关') + '</button>';
+      });
+      html += '</div></div>';
+    });
+    $('returnToggles').innerHTML = html;
+    $('returnToggles').querySelectorAll('[data-grass]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const g = S.world.grasslands.filter(function (x) { return x.id === b.getAttribute('data-grass'); })[0];
+        const k = b.getAttribute('data-season');
+        E.toggleGrassReturnOpen(S.world, g.id, k, !g[k].returnOpen);
+        afterSomething();
+      });
+    });
+  }
+
+  function afterSomething() {
+    fns.afterChange();
+    renderReturn();
+  }
+
+  function bindReturnControls() {
+    $('returnEnabled').addEventListener('change', function (ev) {
+      E.toggleReturnRoute(S.world, ev.target.checked);
+      afterSomething();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="returnMode"]'), function (el) {
+      el.addEventListener('change', function () {
+        if (!el.checked) return;
+        E.setReturnMode(S.world, el.value);
+        afterSomething();
+      });
+    });
+    $('returnQuota').addEventListener('change', function (ev) {
+      E.setReturnQuota(S.world, Number(ev.target.value));
+      afterSomething();
+    });
+    $('returnDeadline').addEventListener('change', function (ev) {
+      S.world.config.returnRoute.breedingDeadlineSeason =
+        Math.max(0, Math.min(99, Math.round(Number(ev.target.value) || 0)));
+      afterSomething();
+    });
+    $('returnSeed').addEventListener('change', function (ev) {
+      S.world.config.returnRoute.seed = Math.round(Number(ev.target.value) || 0);
+      afterSomething();
+    });
+  }
+  fns.bindReturnControls = bindReturnControls;
+
   function renderGroups() {
     const cond = A.condNow();
     const t = A.totalsNow();
@@ -211,7 +290,8 @@
       const g = S.world.groups.filter(function (x) { return x.id === id; })[0];
       if (!g) return;
       const gs = S.sim.groups[id];
-      const mine = gs.origin + gs.queue + gs.stopover + gs.corridor + gs.detour + gs.destination;
+      const mine = gs.origin + gs.queue + gs.stopover + gs.corridor + gs.detour +
+        gs.destination + (gs.returning || 0) + (gs.home || 0);
       html += '<div class="group-card' + (i === 0 ? ' lead' : '') + '">' +
         '<div class="group-top"><span class="swatch" style="background:' + g.color + '"></span>' +
         '<span class="gname">' + g.name + '</span>' +
@@ -223,11 +303,14 @@
         '<span>绕行 <b>' + fmt(gs.detour) + '</b></span>' +
         '<span>停歇地 <b>' + fmt(gs.stopover) + '</b></span>' +
         '<span>抵达 <b>' + fmt(gs.destination) + '</b></span>' +
+        '<span>返迁 <b>' + fmt(gs.returning || 0) + '</b></span>' +
+        '<span>归家 <b>' + fmt(gs.home || 0) + '</b></span>' +
         '</div>' +
         '<div class="group-bar">' +
         bar(gs.origin, total, '#7fbf72') + bar(gs.queue, total, '#e0b45c') +
         bar(gs.corridor, total, '#6aa9e0') + bar(gs.detour, total, '#b58ad0') +
         bar(gs.stopover, total, '#58b6a5') + bar(gs.destination, total, '#e07a45') +
+        bar(gs.returning || 0, total, '#d9a05f') + bar(gs.home || 0, total, '#9ad0a0') +
         '</div></div>';
     });
     html += '<div class="cond-row" style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px">' +
@@ -351,6 +434,101 @@
           E.totalIndividuals(S.world) + '）。' };
       }
     },
+    {
+      id: 'return', title: '⑦ 分段停歇与返迁：两季梯次回迁',
+      desc: '开启返迁并预留配额，两季内核对留守群体重新启程，统计累积抵达与错过繁殖期数量。',
+      run: function () {
+        fns.resetSim();
+        const w = S.world;
+        E.toggleReturnRoute(w, true);
+        E.setReturnMode(w, 'quota');
+        E.setReturnQuota(w, 12);
+        const r = E.runScenario(E.clone(w), { seasons: 4 });
+        S.world = E.clone(r.world); S.sim = E.clone(r.state);
+        S.records = r.records; updateSnapshots(); fns.afterChange();
+        const cum = E.twoSeasonCumulative(r.records, 1);
+        const ret = r.records[r.records.length - 1].journey;
+        return { cum: cum, ret: ret,
+          summary: '返迁启程 ' + ret.ret + '；第2-3季累积抵达 ' + cum.cumulativeArrived +
+            '，窗口内启程返迁 ' + cum.windowReturned + '，错过繁殖期 ' + cum.missed + '。' };
+      }
+    },
+    {
+      id: 'inventory', title: '⑧ 按停歇地库存分季接纳返迁',
+      desc: '改用停歇地实际库存接纳，分季观察返迁启程如何随当季库存变化。',
+      run: function () {
+        fns.resetSim();
+        const w = S.world;
+        E.toggleReturnRoute(w, true);
+        E.setReturnMode(w, 'inventory');
+        E.setReturnQuota(w, 30);   // quota above stock so inventory is binding
+        const r = E.runScenario(E.clone(w), { seasons: 4 });
+        S.world = E.clone(r.world); S.sim = E.clone(r.state);
+        S.records = r.records; updateSnapshots(); fns.afterChange();
+        const caps = [0, 1, 2, 3].map(function (i) {
+          const rc = E.returnCapacity(S.world, i);
+          return '第' + (i + 1) + '季 ' + rc.allowed + '（库存 ' + rc.inventory + '）';
+        });
+        const home = r.records[r.records.length - 1].totals.home;
+        return { caps: caps, summary: '分季接纳：' + caps.join('；') + '；归家 ' + home + '。' };
+      }
+    },
+    {
+      id: 'corridorSwap', title: '⑨ 封旧廊道 · 开替代出口',
+      desc: '封住旧出口、打开替代出口，核算迁出、抵达与滞留，并对账会话总数。',
+      run: function () {
+        fns.resetSim();
+        const w = S.world;
+        if (!w.corridors.some(function (c) { return c.role === 'exit'; })) return null;
+        // ensure an alternate exit exists
+        if (!w.corridors.some(function (c) { return c.id === 'c3'; })) {
+          w.corridors.push({ id: 'c3', role: 'exit', name: '北出口', from: 'pass', to: 'east',
+            dry: { capacity: 20, open: true }, wet: { capacity: 24, open: true } });
+        }
+        E.setCorridorOpen(w, 'c2', false);
+        E.setCorridorOpen(w, 'c3', true);
+        const r = E.runScenario(E.clone(w), { seasons: 4 });
+        S.world = E.clone(r.world); S.sim = E.clone(r.state);
+        S.records = r.records; updateSnapshots(); fns.afterChange();
+        const d = E.scenarioDigest(S.world, r.state);
+        return { digest: d, summary: '迁出 ' + d.emigrated + '，抵达 ' + d.arrived +
+          '，滞留 ' + d.stranded + '（候迁 ' + d.strandedDetail.queue + ' / 通廊 ' + d.strandedDetail.corridor +
+          ' / 停歇 ' + d.strandedDetail.stopover + '）；群落 ' + d.all + '。' };
+      }
+    },
+    {
+      id: 'pinSeed', title: '⑩ 固定季节与种子 · 只动一项条件落位',
+      desc: '固定季节与随机种子，仅改变返迁配额这一条件，把迁徙群落落回具体地块并核对总数。',
+      run: function () {
+        fns.resetSim();
+        const w = S.world;
+        E.toggleReturnRoute(w, true);
+        E.setReturnMode(w, 'quota');
+        E.setReturnQuota(w, 12);
+        const fixedSeason = 1;
+        const seed = w.config.returnRoute.seed;
+        const r = E.runScenario(E.clone(w), { seasons: 3 });
+        const groups = r.records.filter(function (p) { return p.seasonIndex === fixedSeason; }).slice(-1)[0];
+        const base = E.communityAttribution(E.clone(w), { seasonIndex: fixedSeason, groups: groups.groups, seed: seed });
+        const alt = E.clone(w);
+        E.setReturnQuota(alt, 24);   // change exactly one condition
+        const altR = E.runScenario(alt, { seasons: 3 });
+        const altGroups = altR.records.filter(function (p) { return p.seasonIndex === fixedSeason; }).slice(-1)[0];
+        const altA = E.communityAttribution(E.clone(alt), { seasonIndex: fixedSeason, groups: altGroups.groups, seed: seed });
+        S.world = E.clone(r.world); S.sim = E.clone(r.state);
+        S.records = r.records; updateSnapshots(); fns.afterChange();
+        const cells = base.territories.map(function (t) {
+          return t.name + ' ' + t.cells.length + ' 块 × ' + t.count;
+        });
+        const moved = JSON.stringify(base.territories.map(function (t) { return t.cells; })) !==
+          JSON.stringify(altA.territories.map(function (t) { return t.cells; }));
+        return { base: base, alt: altA,
+          summary: '第' + (fixedSeason + 1) + '季落位：' + cells.join('，') +
+            '（合计 ' + base.grassSum + '）；仅改配额→24，总群落仍 ' + altA.grassSum +
+            '，地块落位' + (moved ? '已重排' : '未变') + '。' };
+      }
+    },
+
     {
       id: 'repro', title: '⑥ 可复现练习场景',
       desc: '存入本次输入，用同一快照重算，核对迁徙群落数量一致。',
@@ -515,6 +693,7 @@
   function start() {
     A.bootstrap();
     bindButtons();
+    bindReturnControls();
     if (window.MigApp._.map) window.MigApp._.map.bindDrag();
     renderAll();
 

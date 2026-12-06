@@ -165,6 +165,38 @@
 
     // flow arrows (queue / detour)
     drawStreams(rects, totals);
+
+    // return leg badge: returning (in transit) and home (arrived back)
+    if ((totals.returning || 0) > 0 || (totals.home || 0) > 0) drawReturnBadge(rects, totals);
+  }
+
+  function drawReturnBadge(rects, totals) {
+    const dest = rects.filter(function (r) { return r.role === 'destination'; })[0];
+    const origin = rects.filter(function (r) { return r.role === 'origin'; })[0];
+    if (!dest || !origin) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217,160,95,.75)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    // a dashed reverse arrow along the top of the three grasslands
+    const y = dest.y - 12;
+    ctx.beginPath();
+    ctx.moveTo(dest.x + dest.w / 2, y);
+    ctx.lineTo(origin.x + origin.w / 2, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#d9a05f';
+    ctx.beginPath();
+    ctx.moveTo(origin.x + origin.w / 2, y);
+    ctx.lineTo(origin.x + origin.w / 2 + 9, y - 4);
+    ctx.lineTo(origin.x + origin.w / 2 + 9, y + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.font = '600 10.5px "Noto Sans CJK SC", "Segoe UI", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('返迁 ' + (totals.returning || 0) + ' · 归家 ' + (totals.home || 0),
+      (dest.x + dest.w / 2 + origin.x + origin.w / 2) / 2, y - 7);
+    ctx.textAlign = 'left';
+    ctx.restore();
   }
 
   function drawStageToken(r, totals, gc) {

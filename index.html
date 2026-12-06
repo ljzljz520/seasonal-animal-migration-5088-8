@@ -65,7 +65,7 @@
             <thead>
               <tr>
                 <th>期</th><th>起点</th><th>候迁</th><th>通廊</th><th>绕行</th>
-                <th>停歇地</th><th>抵达</th><th>合计</th><th>对账</th>
+                <th>停歇地</th><th>抵达</th><th>返迁</th><th>归家</th><th>合计</th><th>对账</th>
               </tr>
             </thead>
             <tbody id="ledgerBody"></tbody>
@@ -78,6 +78,24 @@
       <div class="panel conditions-panel">
         <div class="panel-head"><h2>当季生效栖地条件</h2><span class="pill" id="condSeason">旱季</span></div>
         <div id="conditionsBody" class="conditions-body"></div>
+      </div>
+
+      <div class="panel return-panel">
+        <div class="panel-head">
+          <h2>分段停歇 · 返迁路线</h2>
+          <span class="pill" id="returnPill">关闭</span>
+        </div>
+        <div class="return-body">
+          <div class="return-controls">
+            <label class="switch"><input type="checkbox" id="returnEnabled"> 启用返迁</label>
+            <label class="switch"><input type="radio" name="returnMode" value="quota" checked> 预留配额</label>
+            <label class="switch"><input type="radio" name="returnMode" value="inventory"> 按停歇地库存</label>
+            <label class="num-field">配额 <input type="number" id="returnQuota" min="0" max="9999" step="1" value="12"></label>
+            <label class="num-field">繁殖截止季 <input type="number" id="returnDeadline" min="0" max="99" step="1" value="1"></label>
+            <label class="num-field">随机种子 <input type="number" id="returnSeed" step="1" value="20260101"></label>
+          </div>
+          <div class="toggle-grid" id="returnToggles"></div>
+        </div>
       </div>
 
       <div class="panel groups-panel">

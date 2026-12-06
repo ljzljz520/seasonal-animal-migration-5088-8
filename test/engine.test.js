@@ -144,5 +144,138 @@ function run(w, seasons, ticks) {
   });
 })();
 
+// 10. Return-route off by default; enabling it creates a return leg that
+//     conserves individuals and keeps the forward regressions intact.
+(function () {
+  const w0 = E.defaultWorld();
+  const off = run(w0, 4);
+  eq(off.records[off.records.length - 1].totals.returning, 0, 'return leg off by default');
+  eq(off.records[off.records.length - 1].totals.home, 0, 'no homing while return off');
+
+  const w = E.defaultWorld();
+  E.toggleReturnRoute(w, true);
+  const r = run(w, 4);
+  const t = r.records[r.records.length - 1].totals;
+  ok(t.home > 0, 'return route sends individuals home (' + t.home + ')');
+  eq(E.stateTotal(r.state), E.totalIndividuals(w), 'return route conserves individuals');
+  r.records.forEach(function (rec) { eq(rec.reconcile.ok, true, 'reconcile ok with return leg at ' + rec.label); });
+})();
+
+// 11. Quota vs inventory acceptance: inventory admits by stopover stock.
+(function () {
+  const quotaW = E.defaultWorld();
+  E.toggleReturnRoute(quotaW, true);
+  E.setReturnMode(quotaW, 'quota');
+  E.setReturnQuota(quotaW, 12);
+  const q = run(quotaW, 4);
+  const qHome = q.records[q.records.length - 1].totals.home;
+
+  const invW = E.defaultWorld();
+  E.toggleReturnRoute(invW, true);
+  E.setReturnMode(invW, 'inventory');
+  E.setReturnQuota(invW, 12);
+  // starve the stopover so its per-season stock caps return admission
+  invW.grasslands[1].dry.patches = 1; invW.grasslands[1].dry.foodPerPatch = 2;
+  invW.grasslands[1].wet.patches = 1; invW.grasslands[1].wet.foodPerPatch = 2;
+  const inv = run(invW, 4);
+  const iHome = inv.records[inv.records.length - 1].totals.home;
+  ok(iHome < qHome, 'inventory admits fewer than quota when stock is low (' + iHome + ' < ' + qHome + ')');
+  eq(E.returnCapacity(invW, 0).allowed <= 2, true, 'inventory capacity bounded by stopover stock');
+})();
+
+// 12. Return route needs the three grasslands receptive in the season.
+(function () {
+  const w = E.defaultWorld();
+  E.toggleReturnRoute(w, true);
+  E.toggleGrassReturnOpen(w, 'east', 'dry', false);
+  const rc = E.returnCapacity(w, 0);
+  eq(rc.allowed, 0, 'closed destination return toggle blocks dry-season return');
+  ok(E.returnCapacity(w, 1).allowed > 0, 'wet season still open for return');
+  E.toggleGrassReturnOpen(w, 'pass', 'wet', false);
+  eq(E.returnCapacity(w, 1).allowed, 0, 'closed stopover blocks wet-season return');
+})();
+
+// 13. Journeys: independent identities, two-season cumulative arrivals and
+//     missed-breeding counts.
+(function () {
+  const w = E.defaultWorld();
+  E.toggleReturnRoute(w, true);
+  E.setReturnQuota(w, 12);
+  const r = run(w, 4);
+  const last = r.records[r.records.length - 1];
+  ok(last.journey.outbound > 0, 'outbound journeys recorded');
+  ok(last.journey.ret > 0, 'return journeys recorded (' + last.journey.ret + ')');
+  const retJourneys = last.journeys.filter(function (j) { return j.direction === 'return'; });
+  ok(retJourneys.length > 0, 'return journeys carry their own ids');
+  // a return journey that departs while prior-season stragglers remain records
+  // the queue it encountered.
+  ok(retJourneys.some(function (j) { return j.encounteredQueue > 0; }),
+     'return journey records encountered prior queue');
+  // two-season cumulative check
+  const cum = E.twoSeasonCumulative(r.records, 1);
+  ok(cum.ok, 'two-season window available');
+  ok(cum.windowArrived >= 0, 'window arrived computed');
+  ok(cum.missed >= 0, 'missed-breeding computed for window end');
+  // cumulative arrival counter is non-decreasing across the window
+  const endA = r.records.filter(function (p) { return p.seasonIndex === 1; }).slice(-1)[0].totals.destination;
+  const endB = r.records.filter(function (p) { return p.seasonIndex === 2; }).slice(-1)[0].totals.destination;
+  ok(endB >= endA, 'cumulative destination arrivals do not decrease');
+})();
+
+// 14. Seeded attribution: pinned to concrete patches, sums to community count,
+//     same seed reproduces the same placement.
+(function () {
+  const w = E.defaultWorld();
+  const r = run(w, 3);
+  const groups = r.records.filter(function (p) { return p.seasonIndex === 1; }).slice(-1)[0].groups;
+  const a = E.communityAttribution(E.clone(w), { seasonIndex: 1, groups: groups });
+  eq(a.grassSum, a.total, 'per-grassland attribution sums to community total');
+  ok(a.territories.every(function (t) { return t.cells.length === t.patches; }),
+     'each grassland gets its active patch count');
+  const b = E.communityAttribution(E.clone(w), { seasonIndex: 1, groups: groups });
+  eq(JSON.stringify(a.perGrass), JSON.stringify(b.perGrass), 'same seed reproduces placement');
+  // changing exactly one condition (seed) shifts placement, not the total
+  const c = E.communityAttribution(E.clone(w), { seasonIndex: 1, groups: groups, seed: 999 });
+  eq(c.grassSum, a.grassSum, 'one-condition change keeps community total');
+  ok(JSON.stringify(c.territories.map(function (t) { return t.cells; })) !==
+     JSON.stringify(a.territories.map(function (t) { return t.cells; })), 'seed change re-pins patches');
+})();
+
+// 15. Close old corridor + open alternate: emigrated / arrived / stranded.
+(function () {
+  const w = E.defaultWorld();
+  // alternate exit added so closing the old one leaves a route open
+  w.corridors.push({ id: 'c3', role: 'exit', name: '北出口', from: 'pass', to: 'east',
+    dry: { capacity: 20, open: true }, wet: { capacity: 24, open: true } });
+  E.setCorridorOpen(w, 'c2', false);         // close old exit
+  E.setCorridorOpen(w, 'c3', true);          // open alternate
+  const r = run(w, 4);
+  const d = E.scenarioDigest(w, r.state);
+  eq(d.origin + d.all, E.totalIndividuals(w) - 0, 'digest totals stay conserved-ish');
+  ok(d.emigrated > 0, 'emigration recorded (' + d.emigrated + ')');
+  ok(d.arrived > 0, 'arrivals through alternate exit recorded (' + d.arrived + ')');
+  ok(d.stranded >= 0, 'stranded mass recorded (' + d.stranded + ')');
+  eq(E.stateTotal(r.state), E.totalIndividuals(w), 'corridor swap conserves individuals');
+})();
+
+// 16. Read/write guard: partially-written state and legacy world normalize.
+(function () {
+  const w = E.defaultWorld();
+  const raw = { seasonIndex: 2, groups: { A: { origin: 10 }, B: { origin: 5, destination: 2 } } };
+  const st = E.normalizeState(raw, w);
+  ok(st.groups.A.stopover === 0 && st.groups.A.returning === 0, 'missing buckets filled to zero');
+  ok(Array.isArray(st.journeys), 'journeys array created');
+  E.applyTick(w, st);
+  eq(E.stateTotal(st), 17, 'normalized state conserves written individuals');
+  // legacy world without returnRoute backfills defaults
+  const legacy = E.defaultWorld();
+  delete legacy.config.returnRoute;
+  legacy.grasslands.forEach(function (g) { delete g.dry.returnOpen; delete g.wet.returnOpen; });
+  E.ensureWorld(legacy);
+  eq(legacy.config.returnRoute.enabled, false, 'legacy world gets disabled return route');
+  eq(legacy.grasslands[0].dry.returnOpen, true, 'legacy grassland gets open return toggle');
+})();
+
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

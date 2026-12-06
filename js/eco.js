@@ -51,11 +51,68 @@
       ['停歇地', snap.stopover],
       ['终点', snap.destination]
     ];
-    const checked = snap.origin + snap.queue + snap.corridor + snap.stopover + snap.destination;
+    if ((snap.returning || 0) > 0) rows.push(['返迁途中', snap.returning]);
+    if ((snap.home || 0) > 0) rows.push(['已归家', snap.home]);
+    const checked = rows.reduce(function (acc, r) { return acc + r[1]; }, 0);
     return '<table class="eco-sheet"><thead><tr><th>同一季 · 第 ' + (snap.seasonIndex + 1) + ' 季（' + (snap.seasonKey === 'wet' ? '湿' : '旱') + '）</th><th>个体数</th></tr></thead><tbody>' +
       rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + fmt(r[1]) + '</td></tr>'; }).join('') +
       '<tr><td><b>合计（对账）</b></td><td><b>' + fmt(checked) + (checked === all ? ' ✓' : ' ✗') + '</b></td></tr>' +
       '</tbody></table>';
+  }
+
+  /* New-state reconciliation: cumulative arrivals, missed breeding, and the
+   * independent journeys, laid out so the eco view can re-check them. */
+  function newStateSheet(view, seasonIndex) {
+    const idx = seasonIndex == null
+      ? (view.snapshots.length ? view.snapshots[view.snapshots.length - 1].seasonIndex : null)
+      : seasonIndex;
+    if (idx == null) return '';
+    const recs = view.records;
+    const cum = E.twoSeasonCumulative(recs, Math.max(0, idx - 1));
+    const last = recs.filter(function (r) { return r.seasonIndex === idx; }).slice(-1)[0];
+    if (!last) return '';
+    const js = last.journey || { journeys: [], outbound: 0, ret: 0, arrived: 0, stranded: 0, missed: 0 };
+    const journeyRows = (js.journeys || []).map(function (j) {
+      return '<tr><td>' + (j.direction === 'return' ? '返迁' : '迁出') + ' ' + j.groupId +
+        '（第' + (j.departSeason + 1) + '季）</td><td>' + fmt(j.size) + '</td><td>' + fmt(j.arrived) +
+        '</td><td>' + fmt(j.stranded) + '</td><td>' + fmt(j.encounteredQueue) + '</td></tr>';
+    }).join('');
+    return '<div class="eco-subhead">新状态 · 行程与两季累积（第 ' + (cum.firstSeason + 1) + '–' +
+      (cum.secondSeason + 1) + ' 季窗口）</div>' +
+      '<table class="eco-sheet"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +
+      '<tr><td>窗口内启程抵达</td><td>' + fmt(cum.windowArrived) + '</td></tr>' +
+      '<tr><td>窗口内启程返迁</td><td>' + fmt(cum.windowReturned) + '</td></tr>' +
+      '<tr><td>累积抵达（终点+归家）</td><td>' + fmt(cum.cumulativeArrived) + '</td></tr>' +
+      '<tr><td>错过繁殖期</td><td>' + fmt(cum.missed) + '</td></tr>' +
+      '</tbody></table>' +
+      (journeyRows ? '<table class="eco-sheet" style="margin-top:6px"><thead><tr><th>独立行程</th><th>规模</th><th>抵达</th><th>滞留</th><th>遇队</th></tr></thead><tbody>' +
+        journeyRows + '</tbody></table>' : '');
+  }
+
+  /* Season-by-season toggle of the return route on the three grasslands,
+   * re-reading the community count from the selected record. */
+  function ecoReturnToggles(view) {
+    const w = view.world;
+    if (!w) return '';
+    E.ensureWorld(w);
+    if (!w.config || !w.config.returnRoute) return '';
+    const rr = w.config.returnRoute;
+    const names = { origin: '西原', stopover: '走廊', destination: '东岸' };
+    let grid = '';
+    w.grasslands.forEach(function (g) {
+      grid += '<div class="toggle-grass"><h3>' + names[g.role] + '</h3><div class="toggle-seasons">';
+      E.SEASONS.forEach(function (s) {
+        const open = g[s.key].returnOpen;
+        grid += '<button class="tiny' + (open ? ' on' : '') + '" data-eco-grass="' + g.id +
+          '" data-eco-season="' + s.key + '">' + s.name + ' ' + (open ? '开' : '关') + '</button>';
+      });
+      grid += '</div></div>';
+    });
+    return '<div class="eco-subhead">返迁开关（' + (rr.enabled ? '已启用' : '关闭') + ' · ' +
+      (rr.mode === 'inventory' ? '按库存' : '配额 ' + rr.quota) + '）</div>' +
+      '<div class="toggle-grid eco">' + grid + '</div>' +
+      '<div class="ex-actions" style="margin-top:8px">' +
+      '<button class="mini" id="ecoReturnToggle">' + (rr.enabled ? '关闭返迁' : '启用返迁') + '</button></div>';
   }
 
   function renderEco() {
@@ -92,8 +149,10 @@
       html += '<div class="eco-detail"><h3 style="font-size:13px;margin:0 0 8px">读数：' + selectedView.name +
         ' <span style="color:var(--muted);font-weight:400;font-size:11px">（从原位置复查）</span></h3>';
       html += checkpointSheet(selectedView, sel.seasonIndex);
+      html += newStateSheet(selectedView, sel.seasonIndex);
       html += '<div class="cond-row" style="margin-top:10px"><span class="label">迁徙群落数量（原位置读数）</span>' +
         '<span class="value"><b style="font-size:20px;color:var(--accent)">' + fmt(selectedView.total) + '</b> 只</span></div>';
+      html += ecoReturnToggles(selectedView);
       html += '<div class="ex-actions" style="margin-top:10px">' +
         '<button class="mini" id="ecoRestore">恢复该记录并重取群落数量</button>' +
         '<button class="mini" id="ecoReread">重新取一次读数</button></div></div>';
@@ -114,6 +173,27 @@
     if (reread) reread.addEventListener('click', function () {
       let v = sel.kind === 'current' ? recordsFor('current') : recordsFor('practice', sel.id);
       A.toast('复查读数：' + (v ? v.total : '无记录') + ' 只');
+    });
+    const retToggle = body.querySelector('#ecoReturnToggle');
+    if (retToggle && selectedView && selectedView.world) {
+      retToggle.addEventListener('click', function () {
+        const rr = selectedView.world.config.returnRoute;
+        E.toggleReturnRoute(selectedView.world, !rr.enabled);
+        const v = sel.kind === 'current' ? recordsFor('current') : recordsFor('practice', sel.id);
+        A.toast('返迁已' + (rr.enabled ? '启用' : '关闭') + '；当前记录群落 ' + (v ? v.total : '—') + ' 只');
+        renderEco();
+      });
+    }
+    body.querySelectorAll('[data-eco-grass]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const w = selectedView.world;
+        const g = w.grasslands.filter(function (x) { return x.id === b.getAttribute('data-eco-grass'); })[0];
+        const k = b.getAttribute('data-eco-season');
+        E.toggleGrassReturnOpen(w, g.id, k, !g[k].returnOpen);
+        A.toast('返迁开关已改：' + g.name + ' ' + (k === 'wet' ? '湿季' : '旱季') +
+          ' → ' + (g[k].returnOpen ? '开' : '关'));
+        renderEco();
+      });
     });
   }
 
